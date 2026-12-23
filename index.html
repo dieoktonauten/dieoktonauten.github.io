@@ -10,10 +10,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23142849'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23dfe9f8' stroke-width='3'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b0f17">
 <link rel="preconnect" href="https://fonts.bunny.net">
-<link rel="stylesheet" href="https://fonts.bunny.net/css?family=italiana:400|quicksand:500,600,700|unbounded:800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=italiana:400|quicksand:500,600,700&amp;display=swap">
 <style>
   :root {
-    --bg: #070b13; --muted: #a9b8cf; --text: #f3f7fd; --blue: #7dbcff;
+    --bg: #02040a; --muted: #a9b8cf; --text: #f3f7fd; --blue: #7dbcff;
     --chrome: linear-gradient(180deg, #ffffff 15%, #e3f0ff 38%, #a3c8f2 52%, #ffffff 58%, #cfe4fc 76%, #ffffff 92%);
   }
   * { box-sizing: border-box; margin: 0; }
@@ -24,9 +24,16 @@
     padding: max(32px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
   }
   main { width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; }
-  h1 { position: relative; font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; font-size: 2rem; line-height: 1.1; }
-  h1 canvas { display: block; width: calc(100% + 32px); margin: 0 -16px; filter: drop-shadow(0 5px 7px #000b) drop-shadow(0 0 22px #3f8cff70); }
-  @media (min-width: 700px) { h1 canvas { width: calc(100% + 140px); margin: 0 -70px; } .bio { text-align: center; } }
+  html, body { overflow-x: hidden; overflow-x: clip; }
+  h1 { position: relative; font-size: 2rem; perspective: 900px; }
+  .logo { position: relative; width: calc(100% + 12px); margin: 0 -6px; aspect-ratio: 1000 / 545; transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease-out; }
+  @media (min-width: 700px) { .logo { width: calc(100% + 120px); margin: 0 -60px; } }
+  .logo > svg, .logo > span { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .logo > span { transform-style: preserve-3d; animation: einflug .9s cubic-bezier(.2, 1.25, .35, 1) calc(var(--n) * 55ms) backwards; }
+  .logo > span > svg { width: 100%; height: 100%; overflow: visible; animation: schweben calc(5s + var(--n) * .37s) ease-in-out calc(1s + var(--n) * -.8s) infinite alternate; }
+  @keyframes einflug { from { opacity: 0; transform: translateZ(420px) rotateY(75deg) rotateZ(-14deg); } }
+  @keyframes schweben { from { transform: translateZ(-16px) rotateY(-7deg); } to { transform: translateZ(26px) rotateY(7deg) rotateX(-4deg); } }
   .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .bio { font-size: 1.02rem; line-height: 1.5; margin: 6px 0 24px; color: #cfdaea; text-shadow: 0 1px 6px #000; }
   ul { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -51,23 +58,35 @@
   .name { display: block; font-size: 1.16rem; font-weight: 700; line-height: 1.25; }
   .sub { display: block; font-size: .87rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
   .arrow { flex: none; width: 20px; fill: none; stroke: var(--blue); stroke-width: 2.2; transition: transform .18s; }
-  a.tile:active { transform: scale(.97); }
+  a.tile { overflow: hidden; transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--s, 1)); }
+  .tile > * { position: relative; z-index: 1; }
+  .icon { transition: transform .45s cubic-bezier(.3, 2.2, .5, 1), box-shadow .3s; }
+  /* Lichtkegel folgt dem Finger oder der Maus */
+  a.tile::before { content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(circle 170px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--glow) 60%, transparent), transparent); }
+  /* Glanzstreifen */
+  a.tile::after { content: ""; position: absolute; z-index: 2; top: -40%; bottom: -40%; left: 0; width: 34%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, #ffffff38 45%, #ffffff80 50%, #ffffff38 55%, transparent);
+    transform: translateX(-160%) skewX(-22deg); animation: glanz 7s ease-in-out calc(1.8s + var(--n) * .16s) infinite; }
+  a.tile.aktiv { --s: 1.035; box-shadow: 0 0 0 1px var(--glow), 0 12px 36px -6px var(--glow); }
+  a.tile.aktiv::before { opacity: 1; }
+  a.tile.aktiv::after { animation: glanz-schnell .75s ease-out; }
+  a.tile.aktiv .icon { transform: scale(1.14) rotate(-9deg); box-shadow: inset 0 1px 0 #ffffff66, 0 0 22px var(--glow); }
+  a.tile.aktiv .arrow { animation: pfeil .65s ease-in-out infinite; }
+  a.tile.gedrueckt { --s: .955; transition-duration: .08s; }
+  .welle { position: absolute !important; z-index: 0 !important; width: 20px; height: 20px; margin: -10px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, #ffffffb0, var(--glow) 55%, transparent 72%); animation: welle .75s ease-out forwards; }
   a.tile:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-  @media (hover: hover) {
-    a.tile:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -10px var(--glow); }
-    a.tile:hover .arrow { transform: translateX(4px); }
-  }
-
+  li { animation: aufsteigen .7s cubic-bezier(.2, 1.1, .35, 1) calc(.55s + var(--n) * 90ms) backwards; }
+  @keyframes glanz { 0%, 78% { transform: translateX(-160%) skewX(-22deg); } 100% { transform: translateX(420%) skewX(-22deg); } }
+  @keyframes glanz-schnell { from { transform: translateX(-160%) skewX(-22deg); } to { transform: translateX(420%) skewX(-22deg); } }
+  @keyframes pfeil { 50% { transform: translateX(6px); } }
+  @keyframes welle { to { transform: scale(38); opacity: 0; } }
+  @keyframes aufsteigen { from { opacity: 0; transform: perspective(700px) translateY(46px) rotateX(-38deg); } }
   /* Hintergrund */
   .bars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(90% 38% at 50% 14%, #2a62b066 0, transparent 100%),
-      radial-gradient(70% 40% at 100% 100%, #1b4a8c59 0, transparent 100%),
-      radial-gradient(60% 34% at 0 78%, #14386e4d 0, transparent 100%), var(--bg); }
-  .bars::before { content: ""; position: absolute; inset: 0; opacity: .22;
-    background: radial-gradient(#8fc0ff .8px, transparent 1.1px) 0 0 / 24px 24px;
-    -webkit-mask-image: linear-gradient(#000, transparent 55%); mask-image: linear-gradient(#000, transparent 55%); }
-  @media (prefers-reduced-motion: reduce) { .tile, .arrow { transition: none; } }
+    background: radial-gradient(80% 34% at 50% 20%, #17428a40 0, transparent 100%), radial-gradient(80% 30% at 50% 108%, #1b4a8c40 0, transparent 100%), var(--bg); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .welle { display: none; } }
 </style>
 </head>
 <body>
@@ -121,7 +140,7 @@
     if (hinten) { sub.append(document.createElement("wbr"), "@" + hinten); sub.style.fontSize = ".79rem"; }
     const li = document.createElement("li");
     li.append(tile);
-    document.getElementById("links").append(li);
+    li.style.setProperty("--n", document.getElementById("links").children.length); document.getElementById("links").append(li);
   }
   for (const [key, url] of Object.entries(LINKS)) {
     const [label, color, svg] = KANAELE[key];
@@ -129,85 +148,103 @@
   }
   if (EMAIL) neuerButton("mailto:" + EMAIL, "Business-Anfragen", EMAIL, "linear-gradient(145deg, #a9c9ee, #44699b 55%, #8db4e2)", "#7dbcff", MAIL_ICON);
 
-  // 3D-Chrom-Logo: der Name wird aufgewoelbt und spiegelt eine blaue Umgebung
-  function abstand1d(f, n, d, v, z) {   // Abstand zum Buchstabenrand (Felzenszwalb)
-    let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
-    for (let q = 1; q < n; q++) {
-      let s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]);
-      while (s <= z[k]) { k--; s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]); }
-      k++; v[k] = q; z[k] = s; z[k + 1] = 1e20;
-    }
-    k = 0;
-    for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+  // Logo "DIE OKTONAUTEN": jeder Buchstabe besteht aus geschliffenen 3D-Chrom-Bloecken
+  let nr = 0;
+  function block(pts, fase, tiefe, flaeche) {   // Punkte im Uhrzeigersinn
+    const n = pts.length, kante = pts.map((a, i) => { const b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return { a, b, nx: dy / l, ny: -dx / l }; });
+    const innen = kante.map((e, i) => {
+      const v = kante[(i + n - 1) % n], c1 = v.nx * v.a[0] + v.ny * v.a[1] - fase, c2 = e.nx * e.a[0] + e.ny * e.a[1] - fase, det = v.nx * e.ny - v.ny * e.nx;
+      return [(c1 * e.ny - c2 * v.ny) / det, (v.nx * c2 - e.nx * c1) / det];
+    });
+    const f = p => p.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
+    const verlauf = (e, a, b, c) => { const id = "s" + nr++;
+      return [id, `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`]; };
+    let defs = "", out = "";
+    kante.forEach(e => {                        // Seiten (Tiefe)
+      if (e.nx * tiefe[0] + e.ny * tiefe[1] <= 0) return;
+      const [id, d] = e.nx > e.ny * .8 ? verlauf(e, "#1450c8", "#58abff", "#1b5fe0") : verlauf(e, "#0a1c48", "#2f74ec", "#0a1a40");
+      defs += d; out += `<polygon fill="url(#${id})" points="${f([e.a, e.b, [e.b[0] + tiefe[0], e.b[1] + tiefe[1]], [e.a[0] + tiefe[0], e.a[1] + tiefe[1]]])}"/>`;
+    });
+    kante.forEach((e, i) => {                   // Schliff
+      const licht = -.55 * e.nx - .83 * e.ny, [h, m] = licht > .45 ? ["#ffffff", "#9fc9fb"] : licht > -.2 ? ["#d3e8ff", "#2a55a4"] : licht > -.7 ? ["#1a3b7c", "#8cc0ff"] : ["#0a1530", "#4b8df0"];
+      const [id, d] = verlauf(e, h, m, h);
+      defs += d; out += `<polygon fill="url(#${id})" points="${f([e.a, e.b, innen[(i + 1) % n], innen[i]])}"/>`;
+    });
+    return `<defs>${defs}</defs>${out}<polygon fill="url(#${flaeche})" stroke="#f0f8ff" stroke-width="${fase * .13}" stroke-linejoin="round" points="${f(innen)}"/>` +
+      `<polygon fill="none" stroke="#b5d8ff" stroke-width="${fase * .1}" stroke-opacity=".85" stroke-linejoin="round" points="${f(pts)}"/>`;
   }
-  function weich(a, w, h, r) {
-    const b = new Float32Array(a.length), m = 2 * r + 1;
-    for (let y = 0; y < h; y++) { let s = 0;
-      for (let x = -r; x < w; x++) { if (x + r < w) s += a[y * w + x + r]; if (x - r - 1 >= 0) s -= a[y * w + x - r - 1]; if (x >= 0) b[y * w + x] = s / m; } }
-    for (let x = 0; x < w; x++) { let s = 0;
-      for (let y = -r; y < h; y++) { if (y + r < h) s += b[(y + r) * w + x]; if (y - r - 1 >= 0) s -= b[(y - r - 1) * w + x]; if (y >= 0) a[y * w + x] = s / m; } }
-  }
-  const SPIEGELUNG = [[0,255,255,255],[.14,214,234,255],[.3,104,166,236],[.43,24,62,124],[.495,5,14,34],[.525,240,248,255],[.6,196,222,250],[.74,74,128,200],[.87,14,34,72],[1,120,182,246]];
-  function umgebung(t, k) {
-    t = Math.min(1, Math.max(0, t));
-    let i = 1; while (SPIEGELUNG[i][0] < t) i++;
-    const a = SPIEGELUNG[i - 1], b = SPIEGELUNG[i], u = (t - a[0]) / (b[0] - a[0]);
-    return a[k] + (b[k] - a[k]) * u;
-  }
+  // Bausteine je Buchstabe: [Punkte 0..1, Vorsprung nach vorn, Spiegelung]; hinten zuerst
+  const TEILE = {
+    O: [[[[0, 1], [0, 0], [.3, .29], [.3, .71]], 0, 1], [[[.32, .74], [.68, .74], [1, 1.03], [.03, 1.03]], .3, 2], [[[.7, .28], [1, -.02], [1, .98], [.7, .72]], .5, 3], [[[.03, -.03], [.97, -.03], [.67, .26], [.32, .26]], 1, 1]],
+    D: [[[[0, 0], [.32, 0], [.32, 1], [0, 1]], 0, 1], [[[.34, .72], [.7, .72], [.9, 1], [.34, 1]], .2, 2], [[[.72, .28], [1, .12], [1, .88], [.72, .72]], .4, 1], [[[.34, 0], [.9, 0], [.7, .28], [.34, .28]], .8, 1]],
+    I: [[[[0, 0], [1, 0], [1, 1], [0, 1]], .3, 1]],
+    T: [[[[.34, .26], [.68, .26], [.68, 1.04], [.34, 1.04]], 0, 2], [[[-.03, -.03], [1.03, -.03], [.95, .29], [-.03, .29]], 1, 1]],
+    N: [[[[0, 0], [.3, .1], [.3, 1], [0, 1]], 0, 1], [[[.7, 0], [1, 0], [1, 1], [.7, .9]], .2, 1], [[[-.02, -.05], [.36, -.05], [1.02, 1.05], [.64, 1.05]], 1, 3]],
+    A: [[[[.64, .1], [.96, 0], [1.02, 1], [.7, 1]], 0, 1], [[[.36, .52], [.76, .52], [.76, .77], [.28, .77]], .3, 2], [[[.4, -.06], [.76, -.06], [.34, 1.05], [-.04, 1.05]], 1, 1]],
+    U: [[[[0, 0], [.31, 0], [.31, .7], [0, .96]], .2, 1], [[[.69, -.04], [1, -.04], [1, .96], [.69, .7]], .9, 1], [[[.33, .72], [.67, .72], [.97, 1.02], [.03, 1.02]], .4, 3]],
+    E: [[[[0, 0], [.32, .04], [.32, .96], [0, 1]], 0, 1], [[[.3, .74], [1, .74], [.96, 1.02], [.12, 1.02]], .4, 1], [[[.3, .38], [.9, .38], [.86, .62], [.3, .62]], .2, 2], [[[.1, -.03], [1.04, -.03], [1, .25], [.3, .25]], 1, 1]],
+  };
   function zeichneLogo() {
-    const W = 1200, rand = 34, teile = NAME.toUpperCase().split(" "), gross = teile.pop(), klein = teile.join(" ");
-    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
-    const schrift = px => `800 ${px}px Unbounded, "Arial Black", sans-serif`;
-    g.font = schrift(100);
-    const f = 100 * (W - 2 * rand - 40) / g.measureText(gross).width, streck = Math.min(2.5, 300 / (f * .72));
-    const hGross = f * .72 * streck, fk = 92, hKlein = klein ? fk * .72 + 34 : 0;
-    const H = Math.round(hGross + hKlein + 2 * rand);
-    c.width = W; c.height = H;
-    g.fillStyle = "#fff"; g.lineJoin = "round"; g.strokeStyle = "#fff";
-    const wort = (txt, px, x, y, sy, abst) => {
-      g.save(); g.transform(1, 0, -.1, 1, x, y); g.scale(1, sy); g.font = schrift(px);
-      if ("letterSpacing" in g) g.letterSpacing = abst + "px";
-      g.fillText(txt, 0, 0); g.restore();
+    const stops = s => s.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("");
+    const linie = y => `M-3000 ${y}H4000M-3000 ${y + 5}H4000`, senk = x => `M${x} -900V3000M${x + 5} -900V3000`;
+    const teile = [];                           // [SVG-Inhalt, Mitte x, Mitte y]
+    const reihe = (txt, x, y, w, h, gap, fase, t) => {
+      for (const b of txt) {
+        const bw = b === "I" ? w * .36 : w;
+        if (TEILE[b]) teile.push([TEILE[b].map(([pts, vor, fl]) =>
+          block(pts.map(([px, py]) => [x + px * bw + (1 - py) * h * .2 - vor * t * .45, y + py * h - vor * t * .5]), fase, [t * (.75 + .5 * vor), t * (.85 + .6 * vor)], "glas" + fl)).join(""), x + bw / 2 + h * .1, y + h / 2]);
+        x += bw + gap;
+      }
     };
-    if (klein) wort(klein, fk, rand + 30, rand + fk * .72, 1, 14);
-    wort(gross, f, rand + 26, H - rand, streck, 0);
+    reihe("DIE", 14, 28, 84, 64, 16, 3, 5);
+    reihe("O", 6, 122, 214, 186, 0, 11, 14);
+    reihe("TO", 492, 122, 214, 186, 26, 11, 14);
+    const T = [14, 16];
+    teile.push([block([[287, 74], [358, 74], [304, 326], [233, 326]], 13, T, "glas1") + block([[396, 238], [440, 198], [492, 262], [442, 308]], 11, T, "glas2") +
+      block([[504, 274], [518, 330], [480, 338], [455, 316]], 7, [9, 10], "glas1") + block([[318, 203], [524, 12], [580, 66], [368, 259]], 14, [18, 20], "glas3"), 390, 190]);
+    reihe("NAUTEN", 6, 352, 138, 128, 21, 8, 10);
 
-    const bild = g.getImageData(0, 0, W, H), px = bild.data, n = W * H, F = new Float32Array(n);
-    for (let i = 0; i < n; i++) F[i] = px[i * 4 + 3] > 127 ? 1e9 : 0;
-    const m = Math.max(W, H), zeile = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
-    for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) zeile[y] = F[y * W + x]; abstand1d(zeile, H, d, v, z); for (let y = 0; y < H; y++) F[y * W + x] = d[y]; }
-    for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) zeile[x] = F[y * W + x]; abstand1d(zeile, W, d, v, z); for (let x = 0; x < W; x++) F[y * W + x] = d[x]; }
-    const R = 15;
-    for (let i = 0; i < n; i++) { const e = 1 - Math.min(Math.sqrt(F[i]) / R, 1); F[i] = R * Math.sqrt(1 - e * e); }
-    weich(F, W, H, 4); weich(F, W, H, 3); weich(F, W, H, 2);
-
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x; if (!px[i * 4 + 3]) continue;
-      let nx = (F[i - 1] - F[i + 1]) * .5, ny = (F[i - W] - F[i + W]) * .5;
-      const l = 1 / Math.sqrt(nx * nx + ny * ny + 1); nx *= l; ny *= l;
-      const oben = H - rand - hGross, ly = y > oben - 12 ? (y - oben) / hGross : (y - rand) / (fk * .72);
-      const t = .5 + .4 * ny + .07 * nx + (.62 * (ly - .5) + .035 * Math.sin(x / W * 9)) * (1 - .8 * Math.abs(ny));
-      const glanz = 255 * Math.pow(Math.max(0, -.45 * nx - .62 * ny + .64 * l), 26);
-      for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.min(255, umgebung(t, k + 1) + glanz);
-    }
-    g.putImageData(bild, 0, 0);
-
-    // Lichtsterne
-    g.globalCompositeOperation = "lighter";
-    const stern = (x, y, r) => {
-      const s = g.createRadialGradient(x, y, 0, x, y, r * .5); s.addColorStop(0, "#ffffffcc"); s.addColorStop(.3, "#8fc6ff55"); s.addColorStop(1, "#0000");
-      g.fillStyle = s; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = "#fff"; g.beginPath();
-      for (let a = 0; a < 8; a++) { const q = a % 2 ? r * .07 : r, w = a * Math.PI / 4; g.lineTo(x + q * Math.cos(w), y + q * Math.sin(w)); }
-      g.fill();
-    };
-    stern(W * .115, H - rand - hGross + 12, 40); stern(W * .9, H - rand - hGross + 16, 34); stern(W * .56, H - rand - 10, 26);
-
-    const h1 = document.getElementById("name"), text = document.createElement("span");
-    text.className = "nur-vorlesen"; text.textContent = NAME; c.setAttribute("aria-hidden", "true");
-    h1.replaceChildren(text, c);
+    const bild = inhalt => `<svg viewBox="0 0 1000 545" aria-hidden="true">${inhalt}</svg>`;
+    document.getElementById("name").innerHTML = '<span class="nur-vorlesen"></span><div class="logo">' + bild(`<defs>
+        <linearGradient id="glas1" x1="0" y1="0" x2="1" y2="1">${stops([[0, "#ffffff"], [.26, "#e4f1ff"], [.4, "#7fb2f2"], [.5, "#12295a"], [.58, "#0a1633"], [.7, "#77b0f7"], [.84, "#f4faff"], [1, "#9ccaff"]])}</linearGradient>
+        <linearGradient id="glas2" x1="0" y1="0" x2="1" y2="1">${stops([[0, "#0a1738"], [.3, "#1c418c"], [.5, "#6fabf8"], [.62, "#f2f9ff"], [1, "#a8d0ff"]])}</linearGradient>
+        <linearGradient id="glas3" x1="0" y1="1" x2="1" y2="0">${stops([[0, "#e4f1ff"], [.2, "#5b8fd8"], [.36, "#081026"], [.54, "#0e1c40"], [.66, "#a9ccf6"], [.76, "#ffffff"], [1, "#ffffff"]])}</linearGradient>
+        <radialGradient id="schein">${stops([[0, "#2f7dff"], [1, "#2f7dff00"]])}</radialGradient></defs>
+      <path d="${linie(100) + linie(335) + linie(504) + senk(-22) + senk(1017)}" stroke="#8fb8ee" stroke-opacity=".26" stroke-width="1.6"/>
+      <ellipse cx="480" cy="290" rx="640" ry="300" fill="url(#schein)" opacity=".34"/>`) +
+      teile.map(([s, x, y], i) => `<span style="--n:${i};transform-origin:${x / 10}% ${y / 5.45}%">${bild(s).replace("<svg", `<svg style="transform-origin:${x / 10}% ${y / 5.45}%"`)}</span>`).join("") + "</div>";
+    document.querySelector(".nur-vorlesen").textContent = NAME;
   }
-  // Erst zeichnen, wenn die Schrift da ist (hoechstens 3 Sekunden warten)
-  Promise.race([document.fonts.load('800 100px "Unbounded"'), new Promise(r => setTimeout(r, 3000))]).catch(() => {}).then(zeichneLogo);
+  zeichneLogo();
+
+  // Absicherung: haengt die Start-Animation, ist nach 2 Sekunden trotzdem alles sichtbar
+  setTimeout(() => document.getAnimations().forEach(a => { if (["einflug", "aufsteigen"].includes(a.animationName)) a.cancel(); }), 2000);
+
+  // Bewegung: Buttons kippen zum Finger/zur Maus, das Logo dreht sich mit
+  const logo = document.querySelector(".logo"), ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!ruhig) addEventListener("pointermove", e => {
+    logo.style.setProperty("--ry", ((e.clientX / innerWidth - .5) * 22).toFixed(1) + "deg");
+    logo.style.setProperty("--rx", ((.5 - e.clientY / innerHeight) * 14).toFixed(1) + "deg");
+  }, { passive: true });
+  document.querySelectorAll("a.tile").forEach(tile => {
+    const folge = e => {
+      const r = tile.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      tile.style.setProperty("--mx", x * 100 + "%"); tile.style.setProperty("--my", y * 100 + "%");
+      if (!ruhig) { tile.style.setProperty("--ry", ((x - .5) * 13).toFixed(1) + "deg"); tile.style.setProperty("--rx", ((.5 - y) * 16).toFixed(1) + "deg"); }
+    };
+    const aus = () => { tile.classList.remove("aktiv", "gedrueckt"); tile.style.removeProperty("--rx"); tile.style.removeProperty("--ry"); };
+    tile.addEventListener("pointerenter", e => { tile.classList.add("aktiv"); folge(e); });
+    tile.addEventListener("pointermove", folge);
+    tile.addEventListener("pointerdown", e => {
+      tile.classList.add("aktiv", "gedrueckt"); folge(e);
+      const w = document.createElement("span"), r = tile.getBoundingClientRect();
+      w.className = "welle"; w.style.left = e.clientX - r.left + "px"; w.style.top = e.clientY - r.top + "px";
+      setTimeout(() => w.remove(), 800); tile.append(w);
+    });
+    tile.addEventListener("pointerup", () => tile.classList.remove("gedrueckt"));
+    tile.addEventListener("pointerleave", aus); tile.addEventListener("pointercancel", aus);
+  });
+  addEventListener("pageshow", () => document.querySelectorAll(".welle").forEach(w => w.remove()));
 </script>
 </body>
 </html>
