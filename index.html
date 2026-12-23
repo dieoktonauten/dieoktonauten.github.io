@@ -117,6 +117,18 @@
     background: linear-gradient(180deg, #ff4d6d, #d90f38); color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.2; letter-spacing: .08em; box-shadow: 0 0 14px #ff2d5599; }
   .live-schild::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: puls 1.4s ease-out infinite; }
   @keyframes puls { from { box-shadow: 0 0 0 0 #ffffffcc; } to { box-shadow: 0 0 0 8px #ffffff00; } }
+  /* Stream-Vorschau: klappt am PC beim Draufgehen auf, am Handy ist sie offen, solange der Stream laeuft */
+  a.tile.live { flex-wrap: wrap; gap: 0 15px; }
+  .stream { flex: 0 0 100%; min-width: 0; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s cubic-bezier(.2, 1.1, .35, 1), opacity .35s; }
+  .stream > span { min-height: 0; overflow: hidden; display: block; }
+  .stream-bild { position: relative; display: block; margin: 12px 0 0 5px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #1a1030; }
+  .stream-bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .stream-bild b { position: absolute; left: 9px; bottom: 9px; padding: 3px 9px; border-radius: 8px; background: #000000b8; color: #fff; font-size: .78rem; font-weight: 700; }
+  .stream-bild b:empty { display: none; }
+  .stream-titel { margin: 10px 4px 0 6px; font-size: .98rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .stream-spiel { display: block; margin: 2px 4px 6px 6px; font-size: .87rem; font-weight: 600; color: #c4a5ff; }
+  .live.aktiv .stream, .live:focus-visible .stream { grid-template-rows: 1fr; opacity: 1; }
+  @media (hover: none) { .live .stream { grid-template-rows: 1fr; opacity: 1; } }
   @media (max-width: 340px) { .name { font-size: 1rem; white-space: nowrap; } }
 
   /* Business-Formular */
@@ -332,14 +344,37 @@
     twitchSub.textContent = live ? "Jetzt zuschauen" : subNormal;
     bioText.textContent = live ? "Ich bin gerade live auf Twitch!" : BIO;
     if (live) { const s = document.createElement("span"); s.className = "live-schild"; s.textContent = "LIVE"; twitchTile.querySelector(".name").append(s); }
-    else twitchTile.querySelector(".live-schild").remove();
+    else { twitchTile.querySelector(".live-schild").remove(); const s = twitchTile.querySelector(".stream"); if (s) s.remove(); }
+  }
+  // Titel, Spiel und Zuschauer kommen vom freien Dienst decapi.me, das Bild direkt von Twitch.
+  // Klappt etwas davon nicht, fehlt nur dieser Teil; der Button geht immer.
+  async function ladeStream(kanal) {
+    const hol = async was => { try {
+      const r = await fetch(`https://decapi.me/twitch/${was}/${kanal}`, { referrerPolicy: "no-referrer", signal: AbortSignal.timeout(8000) }), s = (await r.text()).trim();
+      return r.ok && s && !/^(user not found|\[?error)|is offline$/i.test(s) ? s : "";
+    } catch { return ""; } };
+    const [titel, spiel, zahl] = await Promise.all(["title", "game", "viewercount"].map(hol));
+    if (!twitchTile.classList.contains("live")) return;
+    let s = twitchTile.querySelector(".stream");
+    if (!s) {
+      s = document.createElement("span"); s.className = "stream";
+      s.innerHTML = '<span><span class="stream-bild"><img alt="" referrerpolicy="no-referrer"><b></b></span><span class="stream-titel"></span><span class="stream-spiel"></span></span>';
+      s.querySelector("img").addEventListener("error", e => { e.target.parentNode.style.display = "none"; });
+      s.querySelector("img").addEventListener("load", e => { e.target.parentNode.style.display = ""; });
+      twitchTile.append(s);
+    }
+    s.querySelector("img").src = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${kanal}-640x360.jpg?t=${Math.floor(Date.now() / 60000)}`;
+    // Chat-Befehle wie !prime gehoeren nicht in die Vorschau
+    if (titel) s.querySelector(".stream-titel").textContent = titel.replace(/(^|\s)![\p{L}\d_]+/gu, "").replace(/[\s|]+$/, "") || titel;
+    if (spiel) s.querySelector(".stream-spiel").textContent = spiel;
+    s.querySelector("b").textContent = /^\d+$/.test(zahl) ? Number(zahl).toLocaleString("de-DE") + " schauen zu" : "";
   }
   async function pruefeLive() {
     if (!twitchTile || document.hidden) return;
     const kanal = new URL(LINKS.twitch).pathname.split("/")[1].toLowerCase();
     try {
       const r = await fetch(`https://static-cdn.jtvnw.net/previews-ttv/live_user_${kanal}-80x45.jpg?t=${Date.now()}`, { cache: "no-store", referrerPolicy: "no-referrer" });
-      zeigeLive(r.ok && !r.url.includes("404_preview"));
+      const live = r.ok && !r.url.includes("404_preview"); zeigeLive(live); if (live) ladeStream(kanal);
     } catch { /* Twitch nicht erreichbar: Anzeige bleibt, wie sie ist */ }
   }
   pruefeLive();
