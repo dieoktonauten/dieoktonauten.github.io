@@ -87,6 +87,12 @@
   @keyframes pfeil { 50% { transform: translateX(6px); } }
   @keyframes welle { to { transform: scale(38); opacity: 0; } }
   @keyframes aufsteigen { from { opacity: 0; transform: perspective(700px) translateY(46px) rotateX(-38deg); } }
+  /* Live-Anzeige */
+  a.tile.live:not(.aktiv) { box-shadow: 0 0 0 1px #ff2d55, 0 0 26px -4px #ff2d55b0; }
+  .live-schild { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 3px 9px; border-radius: 99px; vertical-align: 2px;
+    background: linear-gradient(180deg, #ff4d6d, #d90f38); color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.2; letter-spacing: .08em; box-shadow: 0 0 14px #ff2d5599; }
+  .live-schild::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: puls 1.4s ease-out infinite; }
+  @keyframes puls { from { box-shadow: 0 0 0 0 #ffffffcc; } to { box-shadow: 0 0 0 8px #ffffff00; } }
   @media (max-width: 340px) { .name { font-size: 1rem; white-space: nowrap; } }
 
   /* Hintergrund */
@@ -240,6 +246,30 @@
   absichern();
   // Erst zeichnen, wenn die Schrift da ist (hoechstens 3 Sekunden warten)
   Promise.race([document.fonts.load('800 100px "Unbounded"'), new Promise(r => setTimeout(r, 3000))]).catch(() => {}).then(() => { zeichneLogo(); absichern(); });
+  // Live-Anzeige: Twitch hat nur dann ein Vorschaubild, wenn der Kanal gerade streamt.
+  // Sonst leitet Twitch auf ein "404_preview"-Bild um. Kein Schluessel noetig.
+  const twitchTile = [...document.querySelectorAll("a.tile")].find(a => a.href === LINKS.twitch);
+  const bioText = document.getElementById("bio"), twitchSub = twitchTile && twitchTile.querySelector(".sub"), subNormal = twitchSub && twitchSub.textContent;
+  function zeigeLive(live) {
+    if (twitchTile.classList.contains("live") === live) return;
+    twitchTile.classList.toggle("live", live);
+    twitchSub.textContent = live ? "Jetzt zuschauen" : subNormal;
+    bioText.textContent = live ? "Ich bin gerade live auf Twitch!" : BIO;
+    if (live) { const s = document.createElement("span"); s.className = "live-schild"; s.textContent = "LIVE"; twitchTile.querySelector(".name").append(s); }
+    else twitchTile.querySelector(".live-schild").remove();
+  }
+  async function pruefeLive() {
+    if (!twitchTile || document.hidden) return;
+    const kanal = new URL(LINKS.twitch).pathname.split("/")[1].toLowerCase();
+    try {
+      const r = await fetch(`https://static-cdn.jtvnw.net/previews-ttv/live_user_${kanal}-80x45.jpg?t=${Date.now()}`, { cache: "no-store", referrerPolicy: "no-referrer" });
+      zeigeLive(r.ok && !r.url.includes("404_preview"));
+    } catch { /* Twitch nicht erreichbar: Anzeige bleibt, wie sie ist */ }
+  }
+  pruefeLive();
+  setInterval(pruefeLive, 60000);
+  document.addEventListener("visibilitychange", pruefeLive);
+
   // Bewegung: Buttons kippen zum Finger/zur Maus, das Logo dreht sich mit
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!ruhig) addEventListener("pointermove", e => {
