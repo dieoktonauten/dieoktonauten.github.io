@@ -24,12 +24,10 @@
     padding: max(32px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
   }
   main { width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; }
-  h1 {
-    font-family: "Italiana", "Quicksand", system-ui, sans-serif; font-weight: 400;
-    font-size: clamp(2.3rem, 13.6vw, 4rem); line-height: 1.15; letter-spacing: -.015em; overflow-wrap: anywhere;
-    background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent;
-    -webkit-text-stroke: .6px #d5e8ff; filter: drop-shadow(0 2px 3px #000) drop-shadow(0 4px 14px #000);
-  }
+  h1 { position: relative; font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; font-size: 2rem; line-height: 1.1; }
+  h1 canvas { display: block; width: calc(100% + 32px); margin: 0 -16px; filter: drop-shadow(0 5px 7px #000b) drop-shadow(0 0 22px #3f8cff70); }
+  @media (min-width: 700px) { h1 canvas { width: calc(100% + 140px); margin: 0 -70px; } .bio { text-align: center; } }
+  .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .bio { font-size: 1.02rem; line-height: 1.5; margin: 6px 0 24px; color: #cfdaea; text-shadow: 0 1px 6px #000; }
   ul { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
@@ -60,32 +58,20 @@
     a.tile:hover .arrow { transform: translateX(4px); }
   }
 
-  /* Hintergrund: Chromschrift */
-  .bars { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-    background: radial-gradient(120% 60% at 50% 0, #14284a 0, transparent 100%); }
-  .bars svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .bars text { font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; letter-spacing: -.04em; white-space: pre; }
-  .bars::after { content: ""; position: absolute; inset: 0;
-    background: radial-gradient(ellipse 400px 460px at 50% 47%, #070b13f2 45%, #070b13a6 74%, #070b1340 100%); }
+  /* Hintergrund */
+  .bars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(90% 38% at 50% 14%, #2a62b066 0, transparent 100%),
+      radial-gradient(70% 40% at 100% 100%, #1b4a8c59 0, transparent 100%),
+      radial-gradient(60% 34% at 0 78%, #14386e4d 0, transparent 100%), var(--bg); }
+  .bars::before { content: ""; position: absolute; inset: 0; opacity: .22;
+    background: radial-gradient(#8fc0ff .8px, transparent 1.1px) 0 0 / 24px 24px;
+    -webkit-mask-image: linear-gradient(#000, transparent 55%); mask-image: linear-gradient(#000, transparent 55%); }
   @media (prefers-reduced-motion: reduce) { .tile, .arrow { transition: none; } }
 </style>
 </head>
 <body>
-<div class="bars" aria-hidden="true">
-  <svg>
-    <defs>
-      <linearGradient id="chrom" gradientUnits="userSpaceOnUse" x1="0" x2="0" y2="0">
-        <stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#b9d8fa"/><stop offset=".36" stop-color="#4a86cf"/>
-        <stop offset=".5" stop-color="#0c1e3c"/><stop offset=".54" stop-color="#f3f9ff"/><stop offset=".7" stop-color="#9cc6f3"/>
-        <stop offset=".87" stop-color="#2d63aa"/><stop offset="1" stop-color="#dcedff"/>
-      </linearGradient>
-      <linearGradient id="kante" gradientUnits="userSpaceOnUse" x1="0" x2="260" y1="0" y2="60" spreadMethod="reflect">
-        <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#4d82c4"/><stop offset="1" stop-color="#e6f2ff"/>
-      </linearGradient>
-    </defs>
-    <g id="schrift"></g>
-  </svg>
-</div>
+<div class="bars" aria-hidden="true"></div>
 <main>
   <h1 id="name"></h1>
   <p class="bio" id="bio"></p>
@@ -102,7 +88,7 @@
     discord:   "https://discord.com/invite/FBnVXCDxaV",   // z. B. "https://discord.gg/deincode"
     tiktok:    "https://www.tiktok.com/@die.oktonauten",   // z. B. "https://www.tiktok.com/@deinname"
   };
-  const EMAIL = "";   // Business-E-Mail, z. B. "business@deinname.de" (leer = Button wird nicht gezeigt)
+  const EMAIL = "oktonauten.business@gmail.com";   // Business-E-Mail, z. B. "business@deinname.de" (leer = Button wird nicht gezeigt)
   // ===== AB HIER NICHTS MEHR ÄNDERN =====
 
   const KANAELE = {
@@ -130,7 +116,9 @@
       '<span class="label"><span class="name"></span><span class="sub"></span></span>' +
       (url ? '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10 4l6 6-6 6"/></svg>' : "");
     tile.querySelector(".name").textContent = titel;
-    tile.querySelector(".sub").textContent = url ? zusatz : "kommt bald";
+    const [vorn, hinten] = (url ? zusatz : "kommt bald").split("@"), sub = tile.querySelector(".sub");
+    sub.append(vorn);
+    if (hinten) { sub.append(document.createElement("wbr"), "@" + hinten); sub.style.fontSize = ".79rem"; }
     const li = document.createElement("li");
     li.append(tile);
     document.getElementById("links").append(li);
@@ -141,30 +129,85 @@
   }
   if (EMAIL) neuerButton("mailto:" + EMAIL, "Business-Anfragen", EMAIL, "linear-gradient(145deg, #a9c9ee, #44699b 55%, #8db4e2)", "#7dbcff", MAIL_ICON);
 
-  // Hintergrund: grosse Chromschrift, passend zur Bildschirmbreite
-  let letzteBreite = 0;
-  function zeichneSchrift() {
-    const w = innerWidth, h = Math.max(innerHeight, 900);
-    if (w === letzteBreite) return;   // Adressleiste am Handy aendert nur die Hoehe
-    letzteBreite = w;
-    const f = Math.min(Math.max(w * .28, 96), 190), zeile = f * .98;
-    document.getElementById("chrom").setAttribute("y1", -.74 * f);
-    const wort = "DIE OKTONAUTEN  ".repeat(Math.ceil(w / (f * 9)) + 1);
-    const n = Math.ceil((h + w * .4) / zeile) + 1;
-    let out = "";
-    for (let i = 0; i < n; i++) {
-      const x = -f * [1.2, 5.6, 3.1, 7.4][i % 4], y = i * zeile + f * .3;
-      const text = (dx, dy, attr) => `<text x="${dx}" y="${dy}" font-size="${f}" ${attr}>${wort}</text>`;
-      out += `<g transform="translate(${x} ${y})">` +
-        text(f * .03, f * .045, 'fill="#02050b"') +
-        text(0, 0, `fill="url(#chrom)" stroke="url(#kante)" stroke-width="${f * .03}" paint-order="stroke" stroke-linejoin="round"`) + "</g>";
+  // 3D-Chrom-Logo: der Name wird aufgewoelbt und spiegelt eine blaue Umgebung
+  function abstand1d(f, n, d, v, z) {   // Abstand zum Buchstabenrand (Felzenszwalb)
+    let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+    for (let q = 1; q < n; q++) {
+      let s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]);
+      while (s <= z[k]) { k--; s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]); }
+      k++; v[k] = q; z[k] = s; z[k + 1] = 1e20;
     }
-    const g = document.getElementById("schrift");
-    g.setAttribute("transform", `rotate(-14) translate(${-h * .25} 0)`);
-    g.innerHTML = out;
+    k = 0;
+    for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
   }
-  zeichneSchrift();
-  addEventListener("resize", zeichneSchrift);
+  function weich(a, w, h, r) {
+    const b = new Float32Array(a.length), m = 2 * r + 1;
+    for (let y = 0; y < h; y++) { let s = 0;
+      for (let x = -r; x < w; x++) { if (x + r < w) s += a[y * w + x + r]; if (x - r - 1 >= 0) s -= a[y * w + x - r - 1]; if (x >= 0) b[y * w + x] = s / m; } }
+    for (let x = 0; x < w; x++) { let s = 0;
+      for (let y = -r; y < h; y++) { if (y + r < h) s += b[(y + r) * w + x]; if (y - r - 1 >= 0) s -= b[(y - r - 1) * w + x]; if (y >= 0) a[y * w + x] = s / m; } }
+  }
+  const SPIEGELUNG = [[0,255,255,255],[.14,214,234,255],[.3,104,166,236],[.43,24,62,124],[.495,5,14,34],[.525,240,248,255],[.6,196,222,250],[.74,74,128,200],[.87,14,34,72],[1,120,182,246]];
+  function umgebung(t, k) {
+    t = Math.min(1, Math.max(0, t));
+    let i = 1; while (SPIEGELUNG[i][0] < t) i++;
+    const a = SPIEGELUNG[i - 1], b = SPIEGELUNG[i], u = (t - a[0]) / (b[0] - a[0]);
+    return a[k] + (b[k] - a[k]) * u;
+  }
+  function zeichneLogo() {
+    const W = 1200, rand = 34, teile = NAME.toUpperCase().split(" "), gross = teile.pop(), klein = teile.join(" ");
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    const schrift = px => `800 ${px}px Unbounded, "Arial Black", sans-serif`;
+    g.font = schrift(100);
+    const f = 100 * (W - 2 * rand - 40) / g.measureText(gross).width, streck = Math.min(2.5, 300 / (f * .72));
+    const hGross = f * .72 * streck, fk = 92, hKlein = klein ? fk * .72 + 34 : 0;
+    const H = Math.round(hGross + hKlein + 2 * rand);
+    c.width = W; c.height = H;
+    g.fillStyle = "#fff"; g.lineJoin = "round"; g.strokeStyle = "#fff";
+    const wort = (txt, px, x, y, sy, abst) => {
+      g.save(); g.transform(1, 0, -.1, 1, x, y); g.scale(1, sy); g.font = schrift(px);
+      if ("letterSpacing" in g) g.letterSpacing = abst + "px";
+      g.fillText(txt, 0, 0); g.restore();
+    };
+    if (klein) wort(klein, fk, rand + 30, rand + fk * .72, 1, 14);
+    wort(gross, f, rand + 26, H - rand, streck, 0);
+
+    const bild = g.getImageData(0, 0, W, H), px = bild.data, n = W * H, F = new Float32Array(n);
+    for (let i = 0; i < n; i++) F[i] = px[i * 4 + 3] > 127 ? 1e9 : 0;
+    const m = Math.max(W, H), zeile = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
+    for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) zeile[y] = F[y * W + x]; abstand1d(zeile, H, d, v, z); for (let y = 0; y < H; y++) F[y * W + x] = d[y]; }
+    for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) zeile[x] = F[y * W + x]; abstand1d(zeile, W, d, v, z); for (let x = 0; x < W; x++) F[y * W + x] = d[x]; }
+    const R = 15;
+    for (let i = 0; i < n; i++) { const e = 1 - Math.min(Math.sqrt(F[i]) / R, 1); F[i] = R * Math.sqrt(1 - e * e); }
+    weich(F, W, H, 4); weich(F, W, H, 3); weich(F, W, H, 2);
+
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x; if (!px[i * 4 + 3]) continue;
+      let nx = (F[i - 1] - F[i + 1]) * .5, ny = (F[i - W] - F[i + W]) * .5;
+      const l = 1 / Math.sqrt(nx * nx + ny * ny + 1); nx *= l; ny *= l;
+      const oben = H - rand - hGross, ly = y > oben - 12 ? (y - oben) / hGross : (y - rand) / (fk * .72);
+      const t = .5 + .4 * ny + .07 * nx + (.62 * (ly - .5) + .035 * Math.sin(x / W * 9)) * (1 - .8 * Math.abs(ny));
+      const glanz = 255 * Math.pow(Math.max(0, -.45 * nx - .62 * ny + .64 * l), 26);
+      for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.min(255, umgebung(t, k + 1) + glanz);
+    }
+    g.putImageData(bild, 0, 0);
+
+    // Lichtsterne
+    g.globalCompositeOperation = "lighter";
+    const stern = (x, y, r) => {
+      const s = g.createRadialGradient(x, y, 0, x, y, r * .5); s.addColorStop(0, "#ffffffcc"); s.addColorStop(.3, "#8fc6ff55"); s.addColorStop(1, "#0000");
+      g.fillStyle = s; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = "#fff"; g.beginPath();
+      for (let a = 0; a < 8; a++) { const q = a % 2 ? r * .07 : r, w = a * Math.PI / 4; g.lineTo(x + q * Math.cos(w), y + q * Math.sin(w)); }
+      g.fill();
+    };
+    stern(W * .115, H - rand - hGross + 12, 40); stern(W * .9, H - rand - hGross + 16, 34); stern(W * .56, H - rand - 10, 26);
+
+    const h1 = document.getElementById("name"), text = document.createElement("span");
+    text.className = "nur-vorlesen"; text.textContent = NAME; c.setAttribute("aria-hidden", "true");
+    h1.replaceChildren(text, c);
+  }
+  // Erst zeichnen, wenn die Schrift da ist (hoechstens 3 Sekunden warten)
+  Promise.race([document.fonts.load('800 100px "Unbounded"'), new Promise(r => setTimeout(r, 3000))]).catch(() => {}).then(zeichneLogo);
 </script>
 </body>
 </html>
