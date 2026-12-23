@@ -119,6 +119,30 @@
   @keyframes puls { from { box-shadow: 0 0 0 0 #ffffffcc; } to { box-shadow: 0 0 0 8px #ffffff00; } }
   @media (max-width: 340px) { .name { font-size: 1rem; white-space: nowrap; } }
 
+  /* Business-Formular */
+  dialog { margin: auto; width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow: auto; padding: 22px 20px 20px; color: var(--text); border: 1.5px solid transparent; border-radius: 26px;
+    background: linear-gradient(160deg, #14233d, #0a111d 60%) padding-box, linear-gradient(155deg, #f2f8ff 0%, #6f9bd0 18%, #1c3152 42%, #223d66 62%, #8fb9ea 84%, #ffffff 100%) border-box;
+    box-shadow: 0 30px 80px #000, 0 0 60px -12px #3f8cff90; }
+  dialog[open] { animation: fenster .55s cubic-bezier(.2, 1.3, .35, 1); }
+  dialog::backdrop { background: #01030ac9; animation: abdunkeln .3s; }
+  @keyframes fenster { from { opacity: 0; transform: perspective(800px) translateY(70px) rotateX(-24deg) scale(.88); } }
+  @keyframes abdunkeln { from { opacity: 0; } }
+  dialog h2 { font-size: 1.3rem; font-weight: 700; padding-right: 48px; }
+  dialog p { font-size: .9rem; font-weight: 500; line-height: 1.45; color: var(--muted); margin-top: 4px; }
+  dialog label { display: block; margin-top: 14px; font-size: .88rem; }
+  dialog input, dialog textarea { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; font: 500 1rem/1.4 "Quicksand", system-ui, sans-serif; color: var(--text); background: #050a14; border: 1.5px solid #2c4a75; border-radius: 14px; transition: border-color .2s, box-shadow .2s; }
+  dialog textarea { min-height: 128px; resize: vertical; }
+  dialog input:focus, dialog textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #7dbcff40; }
+  dialog button { font: 700 1rem "Quicksand", system-ui, sans-serif; cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent; transition: transform .25s cubic-bezier(.3, 2, .5, 1), box-shadow .25s; }
+  dialog button:active { transform: scale(.95); }
+  dialog button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .senden { width: 100%; margin-top: 18px; padding: 15px; border-radius: 16px; color: #071427; background: linear-gradient(180deg, #fff, #bfdcff 48%, #7db4f5 52%, #d6e9ff); box-shadow: 0 6px 24px -6px #5aa5ff; }
+  .senden:hover { transform: scale(1.02); box-shadow: 0 8px 32px -4px #5aa5ff; }
+  .kopieren { width: 100%; margin-top: 10px; padding: 12px; border-radius: 16px; color: var(--blue); background: #7dbcff1c; }
+  .zu { position: absolute; top: 13px; right: 13px; width: 44px; height: 44px; border-radius: 50%; color: var(--text); background: #ffffff14; }
+  dialog output { display: block; margin-top: 12px; font-size: .88rem; line-height: 1.45; color: #cfe4fc; text-align: center; }
+  html:has(dialog[open]) { overflow: hidden; }
+
   /* Hintergrund */
   .bars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(80% 34% at 50% 20%, #17428a40 0, transparent 100%), radial-gradient(80% 30% at 50% 108%, #1b4a8c40 0, transparent 100%), var(--bg); }
@@ -140,6 +164,19 @@
   <ul id="links"></ul>
 </main>
 
+<dialog id="post" aria-labelledby="post-titel">
+  <form>
+    <button type="button" class="zu" aria-label="Schließen">&#10005;</button>
+    <h2 id="post-titel">Business-Anfrage</h2>
+    <p>Schreib mir kurz, worum es geht.</p>
+    <label>Dein Name oder deine Firma<input name="von" autocomplete="organization" maxlength="100" required></label>
+    <label>Thema<input name="thema" maxlength="120" placeholder="z. B. Kooperation" required></label>
+    <label>Nachricht<textarea name="text" maxlength="1500" required></textarea></label>
+    <button class="senden">Weiter zur E-Mail</button>
+    <button type="button" class="kopieren">E-Mail-Adresse kopieren</button>
+    <output></output>
+  </form>
+</dialog>
 <canvas id="funken" aria-hidden="true"></canvas>
 
 <script>
@@ -438,6 +475,19 @@
       explosion(tastatur ? r.left + r.width / 2 : e.clientX, tastatur ? r.top + r.height / 2 : e.clientY, farben(tile), 60);
     });
   });
+  // Business-Formular: baut aus den Feldern eine fertige E-Mail. Es wird nichts gespeichert und nichts an fremde Dienste geschickt.
+  const post = document.getElementById("post"), postForm = post.querySelector("form"), meldung = post.querySelector("output"), mailTile = document.querySelector('a.tile[data-k="mail"]');
+  if (mailTile && post.showModal) mailTile.addEventListener("click", e => { e.preventDefault(); meldung.textContent = ""; post.showModal(); });
+  post.querySelector(".zu").addEventListener("click", () => post.close());
+  post.addEventListener("click", e => { if (e.target !== post) return; const r = post.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) post.close(); });
+  const mailLink = () => { const f = new FormData(postForm), w = k => f.get(k).trim();
+    return `mailto:${EMAIL}?subject=${encodeURIComponent("Business-Anfrage: " + w("thema"))}&body=${encodeURIComponent((w("text") + "\n\nViele Grüße\n" + w("von")).replace(/\r?\n/g, "\r\n"))}`; };
+  postForm.addEventListener("submit", e => { e.preventDefault(); location.href = mailLink();
+    meldung.textContent = "Deine E-Mail-App öffnet sich, dort nur noch auf Senden tippen. Es passiert nichts? Dann kopiere die Adresse: " + EMAIL; });
+  post.querySelector(".kopieren").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(EMAIL); meldung.textContent = "Kopiert: " + EMAIL; } catch { meldung.textContent = "Meine Adresse: " + EMAIL; }
+  });
+
   addEventListener("pageshow", () => { document.querySelectorAll(".welle").forEach(w => w.remove()); kacheln.forEach(k => k.aus()); });
   if (!ruhig) { masse(); addEventListener("resize", masse); requestAnimationFrame(bild); }
 </script>
