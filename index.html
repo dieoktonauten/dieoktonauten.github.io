@@ -10,79 +10,84 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23142849'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23dfe9f8' stroke-width='3'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b0f17">
 <link rel="preconnect" href="https://fonts.bunny.net">
-<link rel="stylesheet" href="https://fonts.bunny.net/css?family=italiana:400|quicksand:500,600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=italiana:400|quicksand:500,600,700|unbounded:800&amp;display=swap">
 <style>
-  :root { --bg: #0b0f17; --ink: #eef3fb; --muted: #9aa8bd; --tile: #141b27; --line: #243044; --blue: #4d9dff; --text: #eef3fb; }
+  :root {
+    --bg: #070b13; --muted: #a9b8cf; --text: #f3f7fd; --blue: #7dbcff;
+    --chrome: linear-gradient(180deg, #ffffff 15%, #e3f0ff 38%, #a3c8f2 52%, #ffffff 58%, #cfe4fc 76%, #ffffff 92%);
+  }
   * { box-sizing: border-box; margin: 0; }
   body {
-    min-height: 100vh; min-height: 100svh;
-    background: radial-gradient(120% 60% at 50% 0, #14284a 0, transparent 100%) no-repeat var(--bg); color: var(--ink);
+    min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text);
     font-family: "Quicksand", system-ui, sans-serif; font-weight: 600;
     display: flex; justify-content: center;
     padding: max(32px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
   }
   main { width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; }
-  h1 { font-family: "Italiana", "Quicksand", system-ui, sans-serif; font-size: clamp(2.2rem, 13vw, 3.75rem); font-weight: 400; line-height: 1.08; letter-spacing: -.015em; overflow-wrap: anywhere; }
-  .bio { font-size: 1.02rem; font-weight: 500; line-height: 1.5; margin: 0 0 26px; color: var(--muted); }
+  h1 {
+    font-family: "Italiana", "Quicksand", system-ui, sans-serif; font-weight: 400;
+    font-size: clamp(2.3rem, 13.6vw, 4rem); line-height: 1.15; letter-spacing: -.015em; overflow-wrap: anywhere;
+    background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: .6px #d5e8ff; filter: drop-shadow(0 2px 3px #000) drop-shadow(0 4px 14px #000);
+  }
+  .bio { font-size: 1.02rem; line-height: 1.5; margin: 6px 0 24px; color: #cfdaea; text-shadow: 0 1px 6px #000; }
   ul { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+  /* Buttons */
   .tile {
-    display: flex; align-items: center; min-height: 72px; overflow: hidden;
-    background: var(--tile); color: var(--text); border: 1px solid var(--line); border-radius: 14px;
-    text-decoration: none; font-size: 1.15rem; letter-spacing: .01em;
-    -webkit-tap-highlight-color: transparent; transition: transform .15s, border-color .15s;
+    position: relative; display: flex; align-items: center; gap: 15px; min-height: 76px; padding: 10px 16px 10px 11px;
+    color: var(--text); text-decoration: none; border: 1.5px solid transparent; border-radius: 24px;
+    background:
+      linear-gradient(100deg, color-mix(in srgb, var(--glow) 24%, #0d1420) 0%, #0d1420 58%) padding-box,
+      linear-gradient(155deg, #f2f8ff 0%, #6f9bd0 18%, #1c3152 42%, #223d66 62%, #8fb9ea 84%, #ffffff 100%) border-box;
+    box-shadow: 0 10px 24px -10px #000d;
+    -webkit-tap-highlight-color: transparent; transition: transform .18s, box-shadow .18s;
   }
-  /* Chromleisten */
-  .rule {
-    --chrome: #18202d 0%, #dfe9f8 14%, #f8fbff 20%, #8b9fbd 34%, #2b374b 49%, #0c121c 53%, #5f7597 70%, #dbe7f8 86%, #1c2533 100%;
-    background: linear-gradient(180deg, var(--chrome));
+  .icon {
+    flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff40, #ffffff00 48%), var(--c); color: #fff;
+    box-shadow: inset 0 1px 0 #ffffff66;
   }
-  .rule { position: relative; overflow: hidden; height: 3px; border-radius: 2px; margin: 16px 0 16px; opacity: .75; }
-  .rule::after {
-    content: ""; position: absolute; inset: 0; width: 35%;
-    background: linear-gradient(90deg, transparent, #fff, transparent);
-    transform: translateX(-110%); animation: shine 6s ease-in-out infinite;
-  }
-  @keyframes shine { 0%, 55% { transform: translateX(-110%); } 100% { transform: translateX(400%); } }
-  .bars { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-  .bars::before {
-    content: ""; position: absolute; inset: 0;
-    background: radial-gradient(#7fa8e0 .7px, transparent 1px) 0 0 / 22px 22px; opacity: .16;
-    -webkit-mask-image: linear-gradient(#000, transparent 60%); mask-image: linear-gradient(#000, transparent 60%);
-  }
-  .bars svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linejoin: round; }
-  .bars::after {
-    content: ""; position: absolute; inset: 0;
-    background: radial-gradient(ellipse 330px 400px at 50% 50%, #0b111ce0 30%, #0b111c80 65%, transparent 100%);
-  }
-  @media (max-width: 350px) { .name { padding: 0 8px 0 14px !important; } .note { margin-right: 14px !important; } .icon { width: 64px !important; } }
-  .icon { width: 76px; align-self: stretch; display: grid; place-items: center; background: var(--c); color: var(--i, #fff); }
-  .icon svg { width: 32px; height: 32px; fill: currentColor; }
-  .name { flex: 1; padding: 0 18px; }
-  .arrow { width: 20px; margin-right: 20px; fill: none; stroke: var(--blue); stroke-width: 2.2; }
-  .note { white-space: nowrap; font-size: .88rem; font-weight: 500; margin-right: 20px; color: var(--muted); }
+  .icon svg { width: 27px; height: 27px; fill: currentColor; }
+  .label { flex: 1; min-width: 0; }
+  .name { display: block; font-size: 1.16rem; font-weight: 700; line-height: 1.25; }
+  .sub { display: block; font-size: .87rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+  .arrow { flex: none; width: 20px; fill: none; stroke: var(--blue); stroke-width: 2.2; transition: transform .18s; }
   a.tile:active { transform: scale(.97); }
   a.tile:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-  @media (hover: hover) { a.tile:hover { border-color: var(--blue); } }
-  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .rule::after { animation: none; } }
+  @media (hover: hover) {
+    a.tile:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -10px var(--glow); }
+    a.tile:hover .arrow { transform: translateX(4px); }
+  }
+
+  /* Hintergrund: Chromschrift */
+  .bars { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: radial-gradient(120% 60% at 50% 0, #14284a 0, transparent 100%); }
+  .bars svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bars text { font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; letter-spacing: -.04em; white-space: pre; }
+  .bars::after { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 400px 460px at 50% 47%, #070b13f2 45%, #070b13a6 74%, #070b1340 100%); }
+  @media (prefers-reduced-motion: reduce) { .tile, .arrow { transition: none; } }
 </style>
 </head>
 <body>
 <div class="bars" aria-hidden="true">
-  <svg id="waves">
+  <svg>
     <defs>
-      <linearGradient id="shineA" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="230" y2="-110" spreadMethod="reflect">
-        <stop offset="0" stop-color="#3f7fd0"/><stop offset=".25" stop-color="#d9ecff"/><stop offset=".4" stop-color="#4f8fe0"/><stop offset=".6" stop-color="#ffffff"/><stop offset=".78" stop-color="#5a9fea"/><stop offset="1" stop-color="#1f4f90"/>
+      <linearGradient id="chrom" gradientUnits="userSpaceOnUse" x1="0" x2="0" y2="0">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#b9d8fa"/><stop offset=".36" stop-color="#4a86cf"/>
+        <stop offset=".5" stop-color="#0c1e3c"/><stop offset=".54" stop-color="#f3f9ff"/><stop offset=".7" stop-color="#9cc6f3"/>
+        <stop offset=".87" stop-color="#2d63aa"/><stop offset="1" stop-color="#dcedff"/>
       </linearGradient>
-      <linearGradient id="shineB" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="170" y2="-80" spreadMethod="reflect">
-        <stop offset="0" stop-color="#0c1c36"/><stop offset=".5" stop-color="#2a5fa6"/><stop offset="1" stop-color="#0b1830"/>
+      <linearGradient id="kante" gradientUnits="userSpaceOnUse" x1="0" x2="260" y1="0" y2="60" spreadMethod="reflect">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#4d82c4"/><stop offset="1" stop-color="#e6f2ff"/>
       </linearGradient>
     </defs>
-    <g id="strands"></g>
+    <g id="schrift"></g>
   </svg>
 </div>
 <main>
   <h1 id="name"></h1>
-  <div class="rule" aria-hidden="true"></div>
   <p class="bio" id="bio"></p>
   <ul id="links"></ul>
 </main>
@@ -97,6 +102,7 @@
     discord:   "https://discord.com/invite/FBnVXCDxaV",   // z. B. "https://discord.gg/deincode"
     tiktok:    "https://www.tiktok.com/@die.oktonauten",   // z. B. "https://www.tiktok.com/@deinname"
   };
+  const EMAIL = "";   // Business-E-Mail, z. B. "business@deinname.de" (leer = Button wird nicht gezeigt)
   // ===== AB HIER NICHTS MEHR ÄNDERN =====
 
   const KANAELE = {
@@ -110,54 +116,55 @@
   document.getElementById("bio").textContent = BIO;
   document.title = NAME + " – Links";
 
-  for (const [key, url] of Object.entries(LINKS)) {
-    const [label, color, svg, iconColor] = KANAELE[key];
+  const ZUSATZ = { twitch: "Live dabei sein", youtube: "Videos & Shorts", discord: "Zur Community", tiktok: "Clips & Highlights" };
+  const MAIL_ICON = '<path fill-rule="evenodd" d="M3.5 4h17A2.5 2.5 0 0 1 23 6.500v11a2.500 2.500 0 0 1-2.500 2.500h-17A2.500 2.500 0 0 1 1 17.500v-11A2.500 2.500 0 0 1 3.500 4zm.4 2.300L12 12.600l8.100-6.300zM3.300 8.700v8.500c0 .3.200.500.500.500h16.400c.3 0 .5-.2.5-.5V8.700L12 15.500z"/>';
+
+  function neuerButton(url, titel, zusatz, farbe, glow, svg) {
     const tile = document.createElement(url ? "a" : "div");
     tile.className = "tile";
     if (url) tile.href = url;
-    tile.style.setProperty("--c", color);
-    if (iconColor) tile.style.setProperty("--i", iconColor);
+    tile.style.setProperty("--c", farbe);
+    tile.style.setProperty("--glow", glow);
     tile.innerHTML =
       `<span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></span>` +
-      `<span class="name">${label}</span>` +
-      (url ? '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10 4l6 6-6 6"/></svg>'
-           : '<span class="note">kommt bald</span>');
+      '<span class="label"><span class="name"></span><span class="sub"></span></span>' +
+      (url ? '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10 4l6 6-6 6"/></svg>' : "");
+    tile.querySelector(".name").textContent = titel;
+    tile.querySelector(".sub").textContent = url ? zusatz : "kommt bald";
     const li = document.createElement("li");
     li.append(tile);
     document.getElementById("links").append(li);
   }
+  for (const [key, url] of Object.entries(LINKS)) {
+    const [label, color, svg] = KANAELE[key];
+    neuerButton(url, label, ZUSATZ[key], color, key === "tiktok" ? "#25f4ee" : color, svg);
+  }
+  if (EMAIL) neuerButton("mailto:" + EMAIL, "Business-Anfragen", EMAIL, "linear-gradient(145deg, #a9c9ee, #44699b 55%, #8db4e2)", "#7dbcff", MAIL_ICON);
 
-  // Hintergrund: viele geschwungene Chromstraehnen, passend zur Bildschirmgroesse
-  const ANZAHL = 28;
-  const BREITEN = [3, 9, 1.5, 15, 2, 6, 1, 11, 2.5, 4, 18, 1.5, 7, 2];
+  // Hintergrund: grosse Chromschrift, passend zur Bildschirmbreite
   let letzteBreite = 0;
-  function zeichneStraehnen() {
-    const w = innerWidth, h = Math.max(innerHeight, 560);
+  function zeichneSchrift() {
+    const w = innerWidth, h = Math.max(innerHeight, 900);
     if (w === letzteBreite) return;   // Adressleiste am Handy aendert nur die Hoehe
     letzteBreite = w;
-    const wave = Math.min(Math.max(w, 380), 900), rise = Math.min(w * .55, 420);
+    const f = Math.min(Math.max(w * .28, 96), 190), zeile = f * .98;
+    document.getElementById("chrom").setAttribute("y1", -.74 * f);
+    const wort = "DIE OKTONAUTEN  ".repeat(Math.ceil(w / (f * 9)) + 1);
+    const n = Math.ceil((h + w * .4) / zeile) + 1;
     let out = "";
-    for (let i = 0; i < ANZAHL; i++) {
-      const t = i / (ANZAHL - 1), b = BREITEN[i % BREITEN.length];
-      let d = "";
-      for (let x = -30; x <= w + 40; x += 10) {
-        const fan = 1 + .28 * Math.sin(x / wave * 3.1 + 1);
-        const y = h / 2 + (t - .5) * (h + rise) * 1.12 * fan - (x / w - .5) * rise
-                + 34 * Math.sin(x / wave * 6.2 + t * 4.2) + 9 * Math.sin(x / wave * 11 + i * 1.7);
-        d += (d ? "L" : "M") + x + " " + y.toFixed(1);
-      }
-      const line = (width, color, dy = 0) =>
-        `<path d="${d}" stroke="${color}" stroke-width="${width}"${dy ? ` transform="translate(0 ${dy})"` : ""}/>`;
-      out += `<g opacity="${(.5 + .3 * Math.sin(i * 2.3)).toFixed(2)}">`;
-      if (b < 5) out += line(b, "url(#shineA)");
-      else out += line(b + 2, "#081120") + line(b, "url(#shineA)") + line(b * .68, "url(#shineB)", b * .07)
-                + line(b * .2, "url(#shineA)", -b * .2) + line(Math.max(.8, b * .07), "#fff", -b * .26);
-      out += "</g>";
+    for (let i = 0; i < n; i++) {
+      const x = -f * [1.2, 5.6, 3.1, 7.4][i % 4], y = i * zeile + f * .3;
+      const text = (dx, dy, attr) => `<text x="${dx}" y="${dy}" font-size="${f}" ${attr}>${wort}</text>`;
+      out += `<g transform="translate(${x} ${y})">` +
+        text(f * .03, f * .045, 'fill="#02050b"') +
+        text(0, 0, `fill="url(#chrom)" stroke="url(#kante)" stroke-width="${f * .03}" paint-order="stroke" stroke-linejoin="round"`) + "</g>";
     }
-    document.getElementById("strands").innerHTML = out;
+    const g = document.getElementById("schrift");
+    g.setAttribute("transform", `rotate(-14) translate(${-h * .25} 0)`);
+    g.innerHTML = out;
   }
-  zeichneStraehnen();
-  addEventListener("resize", zeichneStraehnen);
+  zeichneSchrift();
+  addEventListener("resize", zeichneSchrift);
 </script>
 </body>
 </html>
