@@ -154,6 +154,11 @@
   .zu { position: absolute; top: 13px; right: 13px; width: 44px; height: 44px; border-radius: 50%; color: var(--text); background: #ffffff14; }
   dialog output { display: block; margin-top: 12px; font-size: .88rem; line-height: 1.45; color: #cfe4fc; text-align: center; }
   html:has(dialog[open]) { overflow: hidden; }
+  .impressum-link { align-self: center; margin-top: 10px; min-height: 44px; padding: 0 18px; border: 0; background: none; color: #8fa3bf; font: 600 .85rem "Quicksand", system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color .25s, text-shadow .25s; }
+  .impressum-link:hover { color: #fff; text-shadow: 0 0 14px var(--blue); }
+  .impressum-link:focus-visible { outline: 3px solid var(--blue); border-radius: 12px; }
+  #impressum div { margin-top: 14px; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+  #impressum a { color: var(--blue); }
 
   /* Hintergrund */
   .bars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -174,8 +179,14 @@
   <h1 id="name"></h1>
   <p class="bio" id="bio"></p>
   <ul id="links"></ul>
+  <button type="button" class="impressum-link">Impressum</button>
 </main>
 
+<dialog id="impressum" aria-labelledby="impressum-titel">
+  <button type="button" class="zu" aria-label="Schließen">&#10005;</button>
+  <h2 id="impressum-titel">Impressum</h2>
+  <div></div>
+</dialog>
 <dialog id="post" aria-labelledby="post-titel">
   <form>
     <button type="button" class="zu" aria-label="Schließen">&#10005;</button>
@@ -202,6 +213,13 @@
     tiktok:    "https://www.tiktok.com/@die.oktonauten",   // z. B. "https://www.tiktok.com/@deinname"
   };
   const EMAIL = "oktonauten.business@gmail.com";   // Business-E-Mail, z. B. "business@deinname.de" (leer = Button wird nicht gezeigt)
+  // Impressum: Text zwischen die Anführungszeichen schreiben. Achtung: Das kann dann jeder lesen!
+  const IMPRESSUM = {
+    name:    "",   // Vor- und Nachname (oder Firma)
+    strasse: "",   // Straße und Hausnummer (oder Anschrift vom Impressum-Dienst)
+    ort:     "",   // PLZ und Ort
+    telefon: "",   // kann leer bleiben, dann wird es nicht gezeigt
+  };
   // ===== AB HIER NICHTS MEHR ÄNDERN =====
 
   const KANAELE = {
@@ -513,8 +531,21 @@
   // Business-Formular: baut aus den Feldern eine fertige E-Mail. Es wird nichts gespeichert und nichts an fremde Dienste geschickt.
   const post = document.getElementById("post"), postForm = post.querySelector("form"), meldung = post.querySelector("output"), mailTile = document.querySelector('a.tile[data-k="mail"]');
   if (mailTile && post.showModal) mailTile.addEventListener("click", e => { e.preventDefault(); meldung.textContent = ""; post.showModal(); });
-  post.querySelector(".zu").addEventListener("click", () => post.close());
-  post.addEventListener("click", e => { if (e.target !== post) return; const r = post.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) post.close(); });
+
+  // Beide Fenster schliessen sich mit dem X oder beim Tippen daneben
+  document.querySelectorAll("dialog").forEach(d => {
+    d.querySelector(".zu").addEventListener("click", () => d.close());
+    d.addEventListener("click", e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
+  });
+  // Impressum
+  const imp = document.getElementById("impressum"), impText = imp.querySelector("div");
+  if (IMPRESSUM.name && IMPRESSUM.strasse && IMPRESSUM.ort) {
+    const zeile = (...t) => { const z = document.createElement("div"); z.style.margin = "0"; z.append(...t); impText.append(z); };
+    [IMPRESSUM.name, IMPRESSUM.strasse, IMPRESSUM.ort].forEach(t => zeile(t));
+    if (IMPRESSUM.telefon) zeile("Telefon: " + IMPRESSUM.telefon);
+    if (EMAIL) { const a = document.createElement("a"); a.href = "mailto:" + EMAIL; a.textContent = EMAIL; zeile("E-Mail: ", a); }
+  } else impText.textContent = "Die Angaben folgen in Kürze.";
+  document.querySelector(".impressum-link").addEventListener("click", () => imp.showModal());
   const mailLink = () => { const f = new FormData(postForm), w = k => f.get(k).trim();
     return `mailto:${EMAIL}?subject=${encodeURIComponent("Business-Anfrage: " + w("thema"))}&body=${encodeURIComponent((w("text") + "\n\nViele Grüße\n" + w("von")).replace(/\r?\n/g, "\r\n"))}`; };
   postForm.addEventListener("submit", e => { e.preventDefault(); location.href = mailLink();
