@@ -26,13 +26,16 @@
   main { width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; }
   html, body { overflow-x: hidden; overflow-x: clip; }
   h1 { position: relative; font-size: 2rem; perspective: 900px; }
-  .logo { position: relative; width: calc(100% + 28px); margin: 0 -14px; aspect-ratio: 1200 / 400; transform-style: preserve-3d;
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease-out; }
+  .logo { position: relative; width: calc(100% + 28px); margin: 0 -14px; aspect-ratio: 1200 / 400; transform-style: preserve-3d; will-change: transform; }
   .logo::before { content: ""; position: absolute; inset: -22% -8%; background: radial-gradient(closest-side, #2f7dff52, transparent); }
   @media (min-width: 700px) { .logo { width: calc(100% + 200px); margin: 0 -100px; } .bio { text-align: center; } }
   .logo > span { position: absolute; }
   .logo > span { transform-style: preserve-3d; animation: einflug .9s cubic-bezier(.2, 1.25, .35, 1) calc(var(--n) * 55ms) backwards; }
   .logo canvas { display: block; width: 100%; height: 100%; animation: schweben calc(5s + var(--n) * .37s) ease-in-out calc(1s + var(--n) * -.8s) infinite alternate; }
+  /* Lichtwelle, die ueber die Buchstaben laeuft */
+  .logo canvas.licht { position: absolute; inset: 0; opacity: 0;
+    animation: schweben calc(5s + var(--n) * .37s) ease-in-out calc(1s + var(--n) * -.8s) infinite alternate, lichtlauf 6.5s ease-in-out calc(2.4s + var(--n) * 75ms) infinite; }
+  @keyframes lichtlauf { 0%, 14%, 100% { opacity: 0; } 5% { opacity: 1; } }
   .logo > i { position: absolute; width: 7%; aspect-ratio: 1; margin: -3.5%; background: #fff; transform: translateZ(40px);
     clip-path: polygon(50% 0, 53% 47%, 100% 50%, 53% 53%, 50% 100%, 47% 53%, 0 50%, 47% 47%); animation: funkeln 3.6s ease-in-out calc(1.2s + var(--n) * 1.1s) infinite backwards; }
   @keyframes funkeln { 0%, 60%, 100% { opacity: 0; transform: translateZ(40px) scale(.2) rotate(-30deg); } 80% { opacity: 1; transform: translateZ(40px) scale(1) rotate(0deg); } }
@@ -50,7 +53,7 @@
       linear-gradient(100deg, color-mix(in srgb, var(--glow) 24%, #0d1420) 0%, #0d1420 58%) padding-box,
       linear-gradient(155deg, #f2f8ff 0%, #6f9bd0 18%, #1c3152 42%, #223d66 62%, #8fb9ea 84%, #ffffff 100%) border-box;
     box-shadow: 0 10px 24px -10px #000d;
-    -webkit-tap-highlight-color: transparent; transition: transform .18s, box-shadow .18s;
+    -webkit-tap-highlight-color: transparent; transition: box-shadow .3s;
   }
   .icon {
     flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px;
@@ -62,9 +65,18 @@
   .name { display: block; font-size: 1.16rem; font-weight: 700; line-height: 1.25; }
   .sub { display: block; font-size: .87rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
   .arrow { flex: none; width: 20px; fill: none; stroke: var(--blue); stroke-width: 2.2; transition: transform .18s; }
-  a.tile { overflow: hidden; transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--s, 1)); }
+  a.tile { overflow: hidden; }
   .tile > * { position: relative; z-index: 1; }
-  .icon { transition: transform .45s cubic-bezier(.3, 2.2, .5, 1), box-shadow .3s; }
+  .icon { transition: transform .55s cubic-bezier(.3, 2, .5, 1), box-shadow .3s; }
+  li { transition: opacity .35s, scale .45s cubic-bezier(.3, 1.4, .5, 1), filter .35s; }
+  ul:has(.aktiv) li:not(:has(.aktiv)) { opacity: .5; scale: .965; filter: saturate(.6); }
+  /* Lichtpunkt, der um den Rand laeuft */
+  @property --w { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  a.tile > .rand { position: absolute; inset: -1.5px; z-index: 3; padding: 2.5px; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: conic-gradient(from var(--w), transparent 0 8%, var(--glow) 20%, #fff 25%, transparent 27% 58%, var(--glow2, var(--glow)) 70%, #fff 75%, transparent 77%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  a.tile.aktiv > .rand { opacity: 1; animation: kreisen 2s linear infinite; }
+  @keyframes kreisen { to { --w: 360deg; } }
   /* Lichtkegel folgt dem Finger oder der Maus */
   a.tile::before { content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .3s;
     background: radial-gradient(circle 170px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--glow) 60%, transparent), transparent); }
@@ -72,19 +84,31 @@
   a.tile::after { content: ""; position: absolute; z-index: 2; top: -40%; bottom: -40%; left: 0; width: 34%; pointer-events: none;
     background: linear-gradient(90deg, transparent, #ffffff38 45%, #ffffff80 50%, #ffffff38 55%, transparent);
     transform: translateX(-160%) skewX(-22deg); animation: glanz 7s ease-in-out calc(1.8s + var(--n) * .16s) infinite; }
-  a.tile.aktiv { --s: 1.035; box-shadow: 0 0 0 1px var(--glow), 0 12px 36px -6px var(--glow); }
+  a.tile.aktiv { box-shadow: 0 0 0 1px var(--glow), 0 16px 44px -6px var(--glow); }
   a.tile.aktiv::before { opacity: 1; }
   a.tile.aktiv::after { animation: glanz-schnell .75s ease-out; }
-  a.tile.aktiv .icon { transform: scale(1.14) rotate(-9deg); box-shadow: inset 0 1px 0 #ffffff66, 0 0 22px var(--glow); }
-  a.tile.aktiv .arrow { animation: pfeil .65s ease-in-out infinite; }
-  a.tile.gedrueckt { --s: .955; transition-duration: .08s; }
+  a.tile.aktiv .icon { transform: translate(calc(var(--px, 0) * 9px), calc(var(--py, 0) * 7px)) scale(1.15); box-shadow: inset 0 1px 0 #ffffff66, 0 0 26px var(--glow); }
+  .label { transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+  a.tile.aktiv .label { transform: translate(calc(5px + var(--px, 0) * 5px), calc(var(--py, 0) * 4px)); }
+  /* Jedes Icon hat seine eigene Bewegung */
+  .aktiv[data-k="twitch"] .icon svg { animation: i-zittern .5s ease-in-out infinite; }
+  .aktiv[data-k="youtube"] .icon svg { animation: i-herz .8s ease-in-out infinite; }
+  .aktiv[data-k="discord"] .icon svg { animation: i-winken .9s ease-in-out infinite; }
+  .aktiv[data-k="tiktok"] .icon svg { animation: i-beat .48s ease-in-out infinite; }
+  .aktiv[data-k="mail"] .icon svg { animation: i-huepfen .8s cubic-bezier(.3, 0, .4, 1) infinite; }
+  @keyframes i-zittern { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-9deg) translateY(-2px); } 75% { transform: rotate(9deg) translateY(1px); } }
+  @keyframes i-herz { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.28); } 40% { transform: scale(1.06); } 50% { transform: scale(1.18); } }
+  @keyframes i-winken { 0%, 100% { transform: rotate(-13deg); } 50% { transform: rotate(13deg) scale(1.1); } }
+  @keyframes i-beat { 0%, 100% { transform: none; filter: drop-shadow(0 0 0 #25f4ee) drop-shadow(0 0 0 #fe2c55); } 40% { transform: scale(1.16) rotate(-5deg); filter: drop-shadow(-3px 0 0 #25f4ee) drop-shadow(3px 0 0 #fe2c55); } }
+  @keyframes i-huepfen { 0%, 100% { transform: translateY(2px) scale(1.08, .92); } 45% { transform: translateY(-6px) scale(.96, 1.06) rotate(-6deg); } }
+  a.tile.aktiv .arrow { stroke: #fff; filter: drop-shadow(0 0 6px var(--glow)); animation: pfeil .9s cubic-bezier(.6, 0, .3, 1) infinite; }
   .welle { position: absolute !important; z-index: 0 !important; width: 20px; height: 20px; margin: -10px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #ffffffb0, var(--glow) 55%, transparent 72%); animation: welle .75s ease-out forwards; }
   a.tile:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
   li { animation: aufsteigen .7s cubic-bezier(.2, 1.1, .35, 1) calc(.55s + var(--n) * 90ms) backwards; }
   @keyframes glanz { 0%, 78% { transform: translateX(-160%) skewX(-22deg); } 100% { transform: translateX(420%) skewX(-22deg); } }
   @keyframes glanz-schnell { from { transform: translateX(-160%) skewX(-22deg); } to { transform: translateX(420%) skewX(-22deg); } }
-  @keyframes pfeil { 50% { transform: translateX(6px); } }
+  @keyframes pfeil { 0% { transform: none; opacity: 1; } 45% { transform: translateX(26px); opacity: 0; } 46% { transform: translateX(-22px); opacity: 0; } 100% { transform: none; opacity: 1; } }
   @keyframes welle { to { transform: scale(38); opacity: 0; } }
   @keyframes aufsteigen { from { opacity: 0; transform: perspective(700px) translateY(46px) rotateX(-38deg); } }
   /* Live-Anzeige */
@@ -98,16 +122,25 @@
   /* Hintergrund */
   .bars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(80% 34% at 50% 20%, #17428a40 0, transparent 100%), radial-gradient(80% 30% at 50% 108%, #1b4a8c40 0, transparent 100%), var(--bg); }
+  .bars::before { content: ""; position: absolute; inset: -20%; background: radial-gradient(34% 26% at 28% 34%, #1d5fd03d, transparent), radial-gradient(38% 24% at 76% 68%, #1590c42e, transparent);
+    animation: stroemung 16s ease-in-out infinite alternate; }
+  @keyframes stroemung { from { transform: translate(-7%, -4%) rotate(-5deg); } to { transform: translate(8%, 5%) rotate(7deg) scale(1.15); } }
+  .bars > div { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: radial-gradient(70% 38% at 50% var(--y, 50%), var(--farbe, #0000), transparent); }
+  .bars > div.an { opacity: .3; }
+  .bars canvas, #funken { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #funken { position: fixed; z-index: 9; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .welle { display: none; } }
 </style>
 </head>
 <body>
-<div class="bars" aria-hidden="true"></div>
+<div class="bars" aria-hidden="true"><div></div><canvas></canvas></div>
 <main>
   <h1 id="name"></h1>
   <p class="bio" id="bio"></p>
   <ul id="links"></ul>
 </main>
+
+<canvas id="funken" aria-hidden="true"></canvas>
 
 <script>
   // ===== NUR HIER ÄNDERN =====
@@ -136,16 +169,16 @@
   const ZUSATZ = { twitch: "Live dabei sein", youtube: "Videos & Shorts", discord: "Zur Community", tiktok: "Clips & Highlights" };
   const MAIL_ICON = '<path fill-rule="evenodd" d="M3.5 4h17A2.5 2.5 0 0 1 23 6.500v11a2.500 2.500 0 0 1-2.500 2.500h-17A2.500 2.500 0 0 1 1 17.500v-11A2.500 2.500 0 0 1 3.500 4zm.4 2.300L12 12.600l8.100-6.300zM3.300 8.700v8.500c0 .3.200.500.500.500h16.400c.3 0 .5-.2.5-.5V8.700L12 15.500z"/>';
 
-  function neuerButton(url, titel, zusatz, farbe, glow, svg) {
+  function neuerButton(url, titel, zusatz, farbe, glow, svg, key) {
     const tile = document.createElement(url ? "a" : "div");
-    tile.className = "tile";
+    tile.className = "tile"; tile.dataset.k = key;
     if (url) tile.href = url;
     tile.style.setProperty("--c", farbe);
-    tile.style.setProperty("--glow", glow);
+    tile.style.setProperty("--glow", glow); if (key === "tiktok") tile.style.setProperty("--glow2", "#fe2c55");
     tile.innerHTML =
       `<span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></span>` +
       '<span class="label"><span class="name"></span><span class="sub"></span></span>' +
-      (url ? '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10 4l6 6-6 6"/></svg>' : "");
+      (url ? '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10 4l6 6-6 6"/></svg><span class="rand"></span>' : "");
     tile.querySelector(".name").textContent = titel;
     const [vorn, hinten] = (url ? zusatz : "kommt bald").split("@"), sub = tile.querySelector(".sub");
     sub.append(vorn);
@@ -156,9 +189,9 @@
   }
   for (const [key, url] of Object.entries(LINKS)) {
     const [label, color, svg] = KANAELE[key];
-    neuerButton(url, label, ZUSATZ[key], color, key === "tiktok" ? "#25f4ee" : color, svg);
+    neuerButton(url, label, ZUSATZ[key], color, key === "tiktok" ? "#25f4ee" : color, svg, key);
   }
-  if (EMAIL) neuerButton("mailto:" + EMAIL, "Business-Anfragen", EMAIL, "linear-gradient(145deg, #a9c9ee, #44699b 55%, #8db4e2)", "#7dbcff", MAIL_ICON);
+  if (EMAIL) neuerButton("mailto:" + EMAIL, "Business-Anfragen", EMAIL, "linear-gradient(145deg, #a9c9ee, #44699b 55%, #8db4e2)", "#7dbcff", MAIL_ICON, "mail");
 
   // Logo: jeder Buchstabe wird einzeln aufgewoelbt, spiegelt eine blaue Umgebung und schwebt fuer sich
   function abstand1d(f, n, d, v, z) {   // Abstand zum Buchstabenrand (Felzenszwalb)
@@ -189,6 +222,7 @@
   h1.innerHTML = '<span class="nur-vorlesen"></span>'; h1.firstChild.textContent = NAME;
   logo.className = "logo"; logo.setAttribute("aria-hidden", "true"); h1.append(logo);
 
+  const buchstaben = [];   // fuer die Federung der einzelnen Buchstaben
   function zeichneLogo() {
     const W = 1200, rand = 34, P = 30, NEIGUNG = .1, luft = 5;
     const teile = NAME.toUpperCase().split(" "), gross = teile.pop(), klein = teile.join(" ");
@@ -230,7 +264,12 @@
       fertig.width = w; fertig.height = h;
       a.shadowColor = "#000c"; a.shadowBlur = 12; a.shadowOffsetY = 9; a.drawImage(c, 0, 0);
       span.style.cssText = `--n:${n++};left:${lx / W * 100}%;top:${oy / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`;
-      span.append(fertig); logo.append(span);
+      const licht = document.createElement("canvas"), li = licht.getContext("2d");
+      licht.className = "licht"; licht.width = w; licht.height = h; li.drawImage(c, 0, 0); li.globalCompositeOperation = "source-in";
+      const vl = li.createLinearGradient(0, 0, w, h); vl.addColorStop(.1, "#5fb0ff40"); vl.addColorStop(.45, "#ffffffe6"); vl.addColorStop(.6, "#cfe8ffd0"); vl.addColorStop(1, "#4fa3ff40");
+      li.fillStyle = vl; li.fillRect(0, 0, w, h);
+      span.append(fertig, licht); logo.append(span);
+      buchstaben.push({ el: span, x: (lx + w / 2) / W, y: (oy + h / 2) / H, z: 0, vz: 0, a: 0, va: 0, b: 0, vb: 0 });
     };
 
     let x = rand + 14;
@@ -270,31 +309,137 @@
   setInterval(pruefeLive, 60000);
   document.addEventListener("visibilitychange", pruefeLive);
 
-  // Bewegung: Buttons kippen zum Finger/zur Maus, das Logo dreht sich mit
+  // ===== Bewegung: alles haengt an weichen Federn und laeuft in einer einzigen Schleife =====
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!ruhig) addEventListener("pointermove", e => {
-    logo.style.setProperty("--ry", ((e.clientX / innerWidth - .5) * 22).toFixed(1) + "deg");
-    logo.style.setProperty("--rx", ((.5 - e.clientY / innerHeight) * 14).toFixed(1) + "deg");
-  }, { passive: true });
-  document.querySelectorAll("a.tile").forEach(tile => {
+  const kacheln = [...document.querySelectorAll("a.tile")].map(el => ({ el, rx: 0, vrx: 0, ry: 0, vry: 0, s: 1, vs: 0, zx: 0, zy: 0, zs: 1, ruht: true }));
+  const flaeche = document.querySelector(".bars > div"), zeiger = { x: 0, y: 0, an: false }, neigung = { x: 0, vx: 0, y: 0, vy: 0 };
+  const farben = el => [...new Set([getComputedStyle(el).getPropertyValue("--glow").trim(), getComputedStyle(el).getPropertyValue("--glow2").trim() || "#ffffff", "#ffffff"])];
+  const feder = (o, k, v, ziel, kraft, daempfung, dt) => { o[v] += ((ziel - o[k]) * kraft - o[v] * daempfung) * dt; o[k] += o[v] * dt; };
+
+  // Stosswelle durchs Logo (Antippen oder ab und zu von allein)
+  function stoss(px, py, kraft) {
+    buchstaben.forEach(b => { const d = Math.hypot(b.x - px, (b.y - py) * .4);
+      setTimeout(() => { b.vz += kraft * (1.1 - Math.min(d, .9)); b.va += (b.x - px) * kraft * .5; b.vb -= kraft * .16; }, d * 620); });
+  }
+
+  // Funken und Lichtring beim Oeffnen eines Buttons
+  const fc = document.getElementById("funken"), fg = fc.getContext("2d"), bc = document.querySelector(".bars canvas"), bg = bc.getContext("2d");
+  let funken = [], ringe = [], blasen = [], fein = 1, funkenLeer = true;
+  function explosion(x, y, f, menge) {
+    if (ruhig) return;
+    for (let i = 0; i < menge; i++) { const w = Math.random() * Math.PI * 2, v = 90 + Math.random() ** 2 * 620;
+      funken.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v - 90, r: .8 + Math.random() * 2, t: 0, d: .45 + Math.random() * .65, f: f[i % f.length] }); }
+    ringe.push({ x, y, t: 0, f: f[0] }, { x, y, t: -.09, f: f[1] || f[0] });
+  }
+  function masse() {
+    fein = Math.min(devicePixelRatio || 1, 1.75);
+    for (const c of [fc, bc]) { c.width = innerWidth * fein; c.height = innerHeight * fein; }
+    const soll = Math.min(46, Math.round(innerWidth * innerHeight / 11000));
+    while (blasen.length < soll) blasen.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() ** 3 * 8, p: Math.random() * 6.3, dx: 0 });
+    blasen.length = soll;
+  }
+  const blasenBild = document.createElement("canvas"); blasenBild.width = blasenBild.height = 64;
+  { const g = blasenBild.getContext("2d"), v = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+    v.addColorStop(0, "#6fb4ff14"); v.addColorStop(.75, "#6fb4ff30"); v.addColorStop(.93, "#bfe0ffb0"); v.addColorStop(1, "#bfe0ff00");
+    g.fillStyle = v; g.fillRect(0, 0, 64, 64); g.fillStyle = "#ffffffd9"; g.beginPath(); g.ellipse(22, 20, 6, 3.6, -.7, 0, 7); g.fill(); }
+
+  let zuletzt = 0, naechsterStoss = 7, langsam = 0;
+  function bild(ms) {
+    requestAnimationFrame(bild);
+    const roh = (ms - zuletzt) / 1000, dt = Math.min(roh, 1 / 30), zeit = ms / 1000; zuletzt = ms;
+    // Wird es auf einem schwachen Handy langsam, werden es weniger Blasen
+    langsam = roh > .024 && roh < .2 ? langsam + 1 : Math.max(0, langsam - 1);
+    if (langsam > 45 && blasen.length > 10) { blasen.length = Math.ceil(blasen.length / 2); langsam = 0; }
+
+    // Logo
+    const nx = zeiger.an ? (.5 - zeiger.y / innerHeight) * 18 : Math.sin(zeit * .7) * 4, ny = zeiger.an ? (zeiger.x / innerWidth - .5) * 26 : Math.sin(zeit * .5) * 8;
+    feder(neigung, "x", "vx", nx, 60, 9, dt); feder(neigung, "y", "vy", ny, 60, 9, dt);
+    logo.style.transform = `rotateX(${neigung.x.toFixed(2)}deg) rotateY(${neigung.y.toFixed(2)}deg)`;
+    if (zeit > naechsterStoss) { stoss(0, .6, 210); naechsterStoss = zeit + 9; }
+    const r = zeiger.an && buchstaben.length ? h1.getBoundingClientRect() : null, breit = logo.offsetWidth, hoch = logo.offsetHeight;
+    buchstaben.forEach(b => {
+      let zz = 0, za = 0, zb = 0;
+      if (r) { const dx = zeiger.x - (r.left + logo.offsetLeft + b.x * breit), dy = zeiger.y - (r.top + b.y * hoch), n = Math.max(0, 1 - Math.hypot(dx, dy) / 95);
+        zz = n * 75; za = dx * n * .55; zb = -dy * n * .5; }
+      feder(b, "z", "vz", zz, 170, 9, dt); feder(b, "a", "va", za, 150, 8, dt); feder(b, "b", "vb", zb, 150, 8, dt);
+      b.el.style.transform = `translateZ(${b.z.toFixed(1)}px) rotateY(${b.a.toFixed(1)}deg) rotateX(${b.b.toFixed(1)}deg)`;
+    });
+
+    // Buttons
+    kacheln.forEach(k => {
+      if (k.ruht) return;
+      feder(k, "rx", "vrx", k.zx, 210, 13, dt); feder(k, "ry", "vry", k.zy, 210, 13, dt); feder(k, "s", "vs", k.zs, 320, 15, dt);
+      if (!k.zx && !k.zy && k.zs === 1 && Math.abs(k.rx) + Math.abs(k.ry) + Math.abs(k.vrx) + Math.abs(k.vry) < .05 && Math.abs(k.s - 1) + Math.abs(k.vs) < .002) { k.ruht = true; k.el.style.transform = ""; return; }
+      k.el.style.transform = `perspective(700px) rotateX(${k.rx.toFixed(2)}deg) rotateY(${k.ry.toFixed(2)}deg) scale(${k.s.toFixed(4)})`;
+    });
+
+    // Luftblasen: steigen auf und weichen Finger/Maus aus
+    bg.setTransform(fein, 0, 0, fein, 0, 0); bg.clearRect(0, 0, innerWidth, innerHeight);
+    for (const b of blasen) {
+      b.y -= (5 + b.r * 3.4) * dt / innerHeight; if (b.y < -.03) { b.y = 1.03; b.x = Math.random(); }
+      let x = b.x * innerWidth + Math.sin(zeit * .8 + b.p) * (3 + b.r); const y = b.y * innerHeight;
+      if (zeiger.an) { const dx = x - zeiger.x, n = Math.max(0, 1 - Math.hypot(dx, y - zeiger.y) / 130); b.dx += (Math.sign(dx) * n * 46 - b.dx) * 5 * dt; } else b.dx -= b.dx * 2 * dt;
+      x += b.dx; bg.globalAlpha = Math.min(.75, .3 + b.r * .06); bg.drawImage(blasenBild, x - b.r, y - b.r, b.r * 2, b.r * 2);
+    }
+
+    // Funken und Ringe
+    if (!funken.length && !ringe.length) { if (!funkenLeer) { fg.setTransform(1, 0, 0, 1, 0, 0); fg.clearRect(0, 0, fc.width, fc.height); funkenLeer = true; } return; }
+    funkenLeer = false; fg.setTransform(fein, 0, 0, fein, 0, 0); fg.clearRect(0, 0, innerWidth, innerHeight); fg.globalCompositeOperation = "lighter"; fg.lineCap = "round";
+    funken = funken.filter(f => (f.t += dt) < f.d);
+    for (const f of funken) {
+      const z = 1 - 2.6 * dt; f.vx *= z; f.vy = f.vy * z + 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      fg.globalAlpha = 1 - f.t / f.d; fg.strokeStyle = f.f; fg.lineWidth = f.r; fg.beginPath(); fg.moveTo(f.x, f.y); fg.lineTo(f.x - f.vx * .035, f.y - f.vy * .035); fg.stroke();
+    }
+    ringe = ringe.filter(q => (q.t += dt) < .7);
+    for (const q of ringe) { if (q.t < 0) continue; const u = 1 - (1 - q.t / .7) ** 3;
+      fg.strokeStyle = q.f; fg.beginPath(); fg.arc(q.x, q.y, u * 260, 0, 7);
+      for (const [b, a] of [[46, .07], [24, .1], [10, .16], [2, .6]]) { fg.globalAlpha = (1 - q.t / .7) * a; fg.lineWidth = b * (1 - u * .6); fg.stroke(); } }
+    fg.globalAlpha = 1;
+  }
+
+  addEventListener("pointermove", e => { zeiger.x = e.clientX; zeiger.y = e.clientY; zeiger.an = true; }, { passive: true });
+  const loslassen = e => { if (e.pointerType !== "mouse") zeiger.an = false; };
+  addEventListener("pointerup", loslassen); addEventListener("pointercancel", loslassen);
+  document.documentElement.addEventListener("pointerleave", () => { zeiger.an = false; });
+  h1.addEventListener("pointerdown", e => {
+    if (ruhig) return;
+    const r = logo.getBoundingClientRect(); stoss((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 520);
+    explosion(e.clientX, e.clientY, ["#7dbcff", "#ffffff"], 26);
+  });
+
+  kacheln.forEach(k => {
+    const tile = k.el; let uhr;
     const folge = e => {
-      const r = tile.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      tile.style.setProperty("--mx", x * 100 + "%"); tile.style.setProperty("--my", y * 100 + "%");
-      if (!ruhig) { tile.style.setProperty("--ry", ((x - .5) * 13).toFixed(1) + "deg"); tile.style.setProperty("--rx", ((.5 - y) * 16).toFixed(1) + "deg"); }
+      const r = tile.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, s = tile.style;
+      s.setProperty("--mx", x * 100 + "%"); s.setProperty("--my", y * 100 + "%"); s.setProperty("--px", (x * 2 - 1).toFixed(2)); s.setProperty("--py", (y * 2 - 1).toFixed(2));
+      if (!ruhig) { k.zy = (x - .5) * 17; k.zx = (.5 - y) * 20; k.ruht = false; }
     };
-    const aus = () => { tile.classList.remove("aktiv", "gedrueckt"); tile.style.removeProperty("--rx"); tile.style.removeProperty("--ry"); };
-    tile.addEventListener("pointerenter", e => { tile.classList.add("aktiv"); folge(e); });
+    const an = e => {
+      clearTimeout(uhr); kacheln.forEach(a => { if (a !== k) a.aus(); });
+      tile.classList.add("aktiv"); k.zs = 1.045; folge(e);
+      const r = tile.getBoundingClientRect(); flaeche.style.setProperty("--farbe", farben(tile)[0]); flaeche.style.setProperty("--y", (r.top + r.height / 2) / innerHeight * 100 + "%"); flaeche.classList.add("an");
+    };
+    k.aus = () => { clearTimeout(uhr); if (!tile.classList.contains("aktiv")) return; tile.classList.remove("aktiv"); k.zx = k.zy = 0; k.zs = 1; flaeche.classList.remove("an"); };
+    // Am Handy leuchtet der Button nach dem Antippen noch kurz weiter
+    const weg = e => { clearTimeout(uhr); k.zs = 1.045; uhr = setTimeout(k.aus, e.type === "pointerleave" && e.pointerType === "touch" ? 550 : 0); };
+    tile.addEventListener("pointerenter", an);
     tile.addEventListener("pointermove", folge);
     tile.addEventListener("pointerdown", e => {
-      tile.classList.add("aktiv", "gedrueckt"); folge(e);
+      an(e); k.zs = .93;
       const w = document.createElement("span"), r = tile.getBoundingClientRect();
       w.className = "welle"; w.style.left = e.clientX - r.left + "px"; w.style.top = e.clientY - r.top + "px";
       setTimeout(() => w.remove(), 800); tile.append(w);
     });
-    tile.addEventListener("pointerup", () => tile.classList.remove("gedrueckt"));
-    tile.addEventListener("pointerleave", aus); tile.addEventListener("pointercancel", aus);
+    tile.addEventListener("pointerup", () => { k.zs = 1.045; if (!ruhig) k.vs += 1.6; });
+    tile.addEventListener("pointerleave", weg); tile.addEventListener("pointercancel", weg);
+    // Der Link oeffnet sofort, die Funken laufen nebenher
+    tile.addEventListener("click", e => {
+      const r = tile.getBoundingClientRect(), tastatur = !e.clientX && !e.clientY;
+      explosion(tastatur ? r.left + r.width / 2 : e.clientX, tastatur ? r.top + r.height / 2 : e.clientY, farben(tile), 60);
+    });
   });
-  addEventListener("pageshow", () => document.querySelectorAll(".welle").forEach(w => w.remove()));
+  addEventListener("pageshow", () => { document.querySelectorAll(".welle").forEach(w => w.remove()); kacheln.forEach(k => k.aus()); });
+  if (!ruhig) { masse(); addEventListener("resize", masse); requestAnimationFrame(bild); }
 </script>
 </body>
 </html>
